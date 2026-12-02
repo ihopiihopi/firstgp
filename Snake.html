@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Snake</title>
+
+    <style>
+        .bar {
+            display: flex;
+            gap: 28px;
+            font-size: 1.05em;
+        }
+
+        .wrap {
+            position: relative;
+            width: min(92vw, 420px);
+            aspect-ratio: 1;
+        }
+
+        .overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            background: rgba(29, 43, 36, 0.82);
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .overlay.hide {
+            display: none;
+        }
+    </style>
+
+</head>
+
+<body>
+    <h1>Snake</h1>
+
+    <div class="bar">
+        <span>Score: <b id="score"></b></span>
+        <span>Best: <b id="best"></b></span>
+    </div>
+    <div class="wrap">
+        <canvas id="c" width="420" height="420"> </canvas>
+
+        <div class="overlay" id="ov">
+            <div id="msg" style="font-size: 1.3rem;">Ready?</div>
+            <p> Arrow keys, WASD, swipe</p>
+            <button id="start"> Start game </button>
+        </div>
+    </div>
+
+    <div class="pad" aria-label="Direction controls">
+        <button class="u" data-d="0,-1" aria-label="Up">▲</button>
+        <button class="l" data-d="-1,0" aria-label="left">◄</button>
+        <button class="d" data-d="0,1" aria-label="down">▼</button>
+        <button class="r" data-d="1,0" aria-label="right">►</button>
+
+
+    </div>
+
+    <script>
+        //Variables = const och let
+        const canvas = document.getElementById('c');
+        const ctx = canvas.getContext('2d');
+        const score = document.getElementById('score');
+        const best = document.getElementById('best');
+        const overlay = document.getElementById('ov')
+        let snake, food, direction, next, timer, points;
+        best.textContent = 0;
+        score.textContent = 0;
+
+        function placeFood() {
+            const empty = [];
+            for (let y = 0; y < 20; y++)
+                for (let x = 0; x < 20; x++)
+                    if (!snake.some(p => p.x === x && p.y === y)) empty.push({ x, y });
+            food = empty[Math.floor(Math.random() * empty.length)];
+
+        }
+
+        function draw() {
+            ctx.fillStyle = '#1d2b24';
+            ctx.fillRect(0, 0, 420, 420);
+            ctx.fillStyle = 'tomato';
+            if (food) ctx.fillRect(food.x * 21, food.y * 21, 20, 20);
+            ctx.fillStyle = 'limegreen';
+            snake.forEach(p => ctx.fillRect(p.x * 21, p.y * 21, 20, 20));
+        }
+        function stop(message) {
+            clearInterval(timer);
+            timer = null;
+            document.getElementById('msg').textContent = message;
+            overlay.classList.remove('hide');
+        }
+
+        function tick() {
+            direction = next;
+            const head = { x: snake[0].x + direction.x, y: snake[0].y + direction.y }
+            const eating = food && head.x === food.x && head.y === food.y;
+            const body = eating ? snake : snake.slice(0, -1);
+            if (head.x < 0 || head.x >= 20 || head.y < 0 || head.y >= 20 ||
+                body.some(p => p.x === head.x && p.y === head.y)) {
+                stop('Game over!');
+                return;
+            }
+            snake.unshift(head);
+            if (eating) {
+                score.textContent = ++points;
+                best.textContent = Math.max(Number(best.textContent), points)
+                placeFood();
+
+            } else snake.pop();
+            draw();
+            if (!food) stop('You Win!');
+        }
+
+
+        function turn(x, y) {
+            if (timer && x * direction.x + y * direction.y === 0) next = { x, y };
+
+        }
+
+        document.getElementById('start').onclick = () => {
+            clearInterval(timer);
+            snake = [{ x: 10, y: 10 }];
+            direction = next = { x: 1, y: 0 }
+            points = 0;
+            score.textContent = 0;
+            placeFood();
+            overlay.classList.add('hide');
+            draw();
+            timer = setInterval(tick, 140);
+        };
+
+        document.addEventListener('keydown', event => {
+            const keys = {
+                ArrowUp: [0, -1], w: [0, -1], ArrowDown: [0, 1], s: [0, 1],
+                ArrowLeft: [-1, 0], a: [-1, 0], ArrowRight: [1, 0], d: [1, 0]
+            };
+            const move = keys[event.key] || keys[event.key.toLowerCase()];
+            if (move) { event.preventDefault(); turn(...move); }
+        });
+        document.querySelectorAll('[data-d]').forEach(button => {
+            button.onclick = () => turn(...button.dataset.d.split(',').map(Number));
+        });
+
+    </script>
+
+
+</body>
+
+</html>
